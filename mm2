@@ -1,170 +1,306 @@
--- ═══════════════════════════════════════════════════════════════════════════════
---  ЗАГРУЗКА БИБЛИОТЕКИ
--- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════
+--  ЗАГРУЗКА UI-БИБЛИОТЕКИ (ВАША ССЫЛКА РАБОТАЕТ!)
+-- ═══════════════════════════════════════════════════════════════
 
 local VoltageHub = loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptinginroblox/test/refs/heads/main/test"))()
 
--- ═══════════════════════════════════════════════════════════════════════════════
---  ПЕРЕМЕННЫЕ
--- ═══════════════════════════════════════════════════════════════════════════════
+-- Проверка загрузки
+if not VoltageHub then
+    warn("Ошибка загрузки библиотеки!")
+    return
+end
 
-local LocalPlayer = game:GetService("Players").LocalPlayer
-local RunService = game:GetService("RunService")
+print("✅ Voltage Hub UI загружен успешно!")
 
-local SpeedHackEnabled = false
-local BunnyHopEnabled = false
-local CurrentSpeed = 16
+-- ═══════════════════════════════════════════════════════════════
+--  ЛОГИКА СПИДХАКА
+-- ═══════════════════════════════════════════════════════════════
 
--- ═══════════════════════════════════════════════════════════════════════════════
---  ФУНКЦИИ
--- ═══════════════════════════════════════════════════════════════════════════════
+local SpeedHack = {
+    Enabled = false,
+    Speed = 50,
+    OldSpeed = nil,
+    Humanoid = nil,
+    Character = nil,
+}
 
+-- Получение персонажа
 local function GetCharacter()
-    local char = LocalPlayer.Character
-    if not char then return nil end
-    local humanoid = char:FindFirstChildOfClass("Humanoid")
-    if not humanoid then return nil end
-    return char, humanoid
+    local char = game.Players.LocalPlayer.Character
+    if char and char:FindFirstChild("Humanoid") then
+        return char
+    end
+    return nil
 end
 
-local function ApplySpeedHack()
-    local char, humanoid = GetCharacter()
-    if not char or not humanoid then return end
+-- Включение спидхака
+function SpeedHack:Enable()
+    if self.Enabled then return end
     
-    if SpeedHackEnabled then
-        humanoid.WalkSpeed = CurrentSpeed
+    local char = GetCharacter()
+    if not char then 
+        VoltageHub:Notify({
+            Title = "Ошибка",
+            Text = "Персонаж не найден!",
+            Type = "error"
+        })
+        return 
+    end
+    
+    self.Character = char
+    self.Humanoid = char:FindFirstChild("Humanoid")
+    
+    if not self.Humanoid then
+        VoltageHub:Notify({
+            Title = "Ошибка",
+            Text = "Humanoid не найден!",
+            Type = "error"
+        })
+        return
+    end
+    
+    -- Сохраняем старую скорость
+    self.OldSpeed = self.Humanoid.WalkSpeed
+    
+    -- Включаем
+    self.Enabled = true
+    self.Humanoid.WalkSpeed = self.Speed
+    
+    VoltageHub:Notify({
+        Title = "⚡ Спидхак",
+        Text = "Включен! Скорость: " .. self.Speed,
+        Type = "success"
+    })
+end
+
+-- Выключение спидхака
+function SpeedHack:Disable()
+    if not self.Enabled then return end
+    
+    if self.Humanoid and self.OldSpeed then
+        self.Humanoid.WalkSpeed = self.OldSpeed
+    end
+    
+    self.Enabled = false
+    self.OldSpeed = nil
+    
+    VoltageHub:Notify({
+        Title = "⚡ Спидхак",
+        Text = "Выключен!",
+        Type = "info"
+    })
+end
+
+-- Переключение
+function SpeedHack:Toggle()
+    if self.Enabled then
+        self:Disable()
     else
-        humanoid.WalkSpeed = 16
+        self:Enable()
     end
 end
 
-local function ApplyBunnyHop()
-    if not BunnyHopEnabled then return end
-    
-    local char, humanoid = GetCharacter()
-    if not char or not humanoid then return end
-    
-    local rootPart = char:FindFirstChild("HumanoidRootPart")
-    if not rootPart then return end
-    
-    local moveDirection = humanoid.MoveDirection
-    if moveDirection.Magnitude > 0 and humanoid.FloorMaterial ~= Enum.Material.Air then
-        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-        
-        local velocity = rootPart.AssemblyLinearVelocity
-        rootPart.AssemblyLinearVelocity = Vector3.new(
-            moveDirection.X * (humanoid.WalkSpeed + 2),
-            velocity.Y,
-            moveDirection.Z * (humanoid.WalkSpeed + 2)
-        )
+-- Установка скорости
+function SpeedHack:SetSpeed(newSpeed)
+    self.Speed = newSpeed
+    if self.Enabled and self.Humanoid then
+        self.Humanoid.WalkSpeed = self.Speed
+        VoltageHub:Notify({
+            Title = "⚡ Скорость",
+            Text = "Изменена на: " .. self.Speed,
+            Type = "info"
+        })
     end
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
---  СОЗДАНИЕ UI
--- ═══════════════════════════════════════════════════════════════════════════════
-
-local Window = VoltageHub:Window({
-    Title = "Speed Hub",
-    Subtitle = "Speed Hack + Bunny Hop",
-    Keybind = Enum.KeyCode.RightShift,
-})
-
--- ⬇️⬇️⬇️ МЕНЮ ОТКРЫВАЕТСЯ СРАЗУ ⬇️⬇️⬇️
-Window:Open()
-
--- ═══════════════════════════════════════════════════════════════════════════════
---  UI ЭЛЕМЕНТЫ
--- ═══════════════════════════════════════════════════════════════════════════════
-
-local MainTab = Window:Tab("Main")
-
--- Секция "Speed Settings"
-local SpeedSection = MainTab:Section({Name = "Speed Settings"})
-
-SpeedSection:Toggle({
-    Name = "Speed Hack",
-    Default = false,
-    Callback = function(state)
-        SpeedHackEnabled = state
-        ApplySpeedHack()
-        
-        if state then
-            VoltageHub:Notify("Speed Hack", "Enabled! Speed: " .. CurrentSpeed, 2, "success")
-        else
-            VoltageHub:Notify("Speed Hack", "Disabled", 2, "info")
-        end
-    end
-})
-
-SpeedSection:Slider({
-    Name = "Speed Value",
-    Min = 16,
-    Max = 200,
-    Default = 50,
-    Suffix = "",
-    Callback = function(value)
-        CurrentSpeed = math.floor(value)
-        if SpeedHackEnabled then
-            ApplySpeedHack()
-        end
-    end
-})
-
--- Секция "Movement"
-local MovementSection = MainTab:Section({Name = "Movement"})
-
-MovementSection:Toggle({
-    Name = "Bunny Hop (Auto Jump)",
-    Default = false,
-    Callback = function(state)
-        BunnyHopEnabled = state
-        if state then
-            VoltageHub:Notify("Bunny Hop", "Enabled!", 2, "success")
-        else
-            VoltageHub:Notify("Bunny Hop", "Disabled", 2, "info")
-        end
-    end
-})
-
--- Секция "Info"
-local InfoSection = MainTab:Section({Name = "Info"})
-
-InfoSection:Paragraph({
-    Title = "How to use",
-    Text = "1. Enable Speed Hack\n2. Adjust speed with slider\n3. Enable Bunny Hop for auto-jump while running"
-})
-
-InfoSection:Label({
-    Text = "Press RightShift to toggle menu",
-    Color = Color3.fromRGB(150, 150, 180),
-})
-
--- ═══════════════════════════════════════════════════════════════════════════════
---  ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ
--- ═══════════════════════════════════════════════════════════════════════════════
-
-RunService.Heartbeat:Connect(function()
-    if SpeedHackEnabled then
-        ApplySpeedHack()
-    end
-end)
-
-RunService.RenderStepped:Connect(function()
-    if BunnyHopEnabled then
-        ApplyBunnyHop()
-    end
-end)
-
-LocalPlayer.CharacterAdded:Connect(function()
+-- Авто-восстановление после респавна
+game.Players.LocalPlayer.CharacterAdded:Connect(function(char)
     task.wait(0.5)
-    ApplySpeedHack()
+    if SpeedHack.Enabled then
+        SpeedHack:Disable()
+        task.wait(0.1)
+        SpeedHack.Humanoid = char:FindFirstChild("Humanoid")
+        SpeedHack.Character = char
+        SpeedHack:Enable()
+    end
 end)
 
--- ═══════════════════════════════════════════════════════════════════════════════
---  ОТЛАДКА
--- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════
+--  СОЗДАНИЕ ИНТЕРФЕЙСА
+-- ═══════════════════════════════════════════════════════════════
 
-print("✅ Speed Hub loaded!")
-print("📌 Menu opened automatically!")
-print("📌 Press RightShift to close/open")
+-- 1. ГЛАВНОЕ ОКНО
+local mainWindow = VoltageHub:Window({
+    Title = "Speed Hub",
+    Subtitle = "Ultimate Speed Engine v3.0",
+    Logo = "logo",
+    Size = UDim2.fromOffset(520, 420),
+})
+
+-- 2. СТРАНИЦА НАСТРОЕК
+VoltageHub:CreateSettingsPage(mainWindow)
+
+-- 3. ПЛАВАЮЩАЯ КНОПКА
+VoltageHub:CreateFloatingButton(mainWindow)
+
+-- 4. ВОДЯНОЙ ЗНАК
+VoltageHub:CreateWatermark({
+    Text = "Speed Hub v3.0"
+})
+
+-- ═══════════════════════════════════════════════════════════════
+--  ВКЛАДКА SPEED
+-- ═══════════════════════════════════════════════════════════════
+
+local speedTab = mainWindow:Tab("Speed")
+
+-- Секция: Настройки
+local settingsSection = speedTab:Section({Name = "Настройки скорости"})
+
+-- Toggle
+local speedToggle = speedTab:Toggle({
+    Name = "Спидхак",
+    Default = false,
+    Callback = function(state)
+        if state then
+            SpeedHack:Enable()
+        else
+            SpeedHack:Disable()
+        end
+    end
+})
+
+-- Slider
+local speedSlider = speedTab:Slider({
+    Name = "Скорость",
+    Min = 16,
+    Max = 500,
+    Default = 50,
+    Suffix = " WalkSpeed",
+    Decimals = 0,
+    Callback = function(value)
+        SpeedHack:SetSpeed(value)
+    end
+})
+
+-- Кнопка переключения
+speedTab:Button({
+    Name = "🔄 Переключить",
+    Callback = function()
+        SpeedHack:Toggle()
+        speedToggle:Set(SpeedHack.Enabled)
+    end
+})
+
+-- Секция: Пресеты
+local presetsSection = speedTab:Section({Name = "Быстрые пресеты"})
+
+-- Кнопки пресетов в сетке 2x2
+local presetGrid = Instance.new("Frame")
+presetGrid.Size = UDim2.new(1, 0, 0, 120)
+presetGrid.BackgroundTransparency = 1
+presetGrid.Parent = presetsSection.Content
+
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0, 140, 0, 35)
+gridLayout.CellPadding = UDim2.new(0, 10, 0, 10)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = presetGrid
+
+-- Создаем кнопки-пресеты
+local presets = {
+    {name = "🐢 Обычная (16)", value = 16},
+    {name = "🏃 Быстрая (50)", value = 50},
+    {name = "🚀 Супер (100)", value = 100},
+    {name = "⚡ Макс (500)", value = 500},
+}
+
+for _, preset in ipairs(presets) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 1, 0)
+    btn.BackgroundColor3 = VoltageHub.Theme.Surface
+    btn.BackgroundTransparency = 0.5
+    btn.Text = preset.name
+    btn.TextColor3 = VoltageHub.Theme.Text
+    btn.FontFace = VoltageHub.Font
+    btn.TextSize = 13
+    btn.AutoButtonColor = false
+    btn.Parent = presetGrid
+    
+    Utilities:Corner(btn, 8)
+    
+    btn.MouseEnter:Connect(function()
+        Utilities:Tween(btn, {BackgroundTransparency = 0.2}, 0.15)
+    end)
+    
+    btn.MouseLeave:Connect(function()
+        Utilities:Tween(btn, {BackgroundTransparency = 0.5}, 0.15)
+    end)
+    
+    btn.MouseButton1Click:Connect(function()
+        speedSlider:Set(preset.value)
+        SpeedHack:SetSpeed(preset.value)
+        VoltageHub:Notify({
+            Title = "⚡ Пресет",
+            Text = "Скорость установлена: " .. preset.value,
+            Type = "success"
+        })
+    end)
+end
+
+-- Секция: Информация
+local infoSection = speedTab:Section({Name = "Информация"})
+
+speedTab:Paragraph({
+    Title = "📖 Как использовать:",
+    Text = "1. Включите Спидхак через Toggle\n2. Настройте скорость ползунком\n3. Используйте пресеты для быстрой смены\n\n⚠️ Внимание! Высокая скорость может вызвать\nпроблемы с сервером или античитом!"
+})
+
+-- ═══════════════════════════════════════════════════════════════
+--  ВКЛАДКА INFO
+-- ═══════════════════════════════════════════════════════════════
+
+local infoTab = mainWindow:Tab("Info")
+
+infoTab:Paragraph({
+    Title = "ℹ️ О программе",
+    Text = "Speed Hub v3.0\n\nРазработан на основе Voltage Hub UI\n\nФункции:\n• Спидхак с регулировкой скорости\n• Быстрые пресеты\n• Красивый интерфейс\n• Уведомления\n• Авто-восстановление после респавна"
+})
+
+infoTab:Paragraph({
+    Title = "⌨️ Управление",
+    Text = "RightShift - открыть/закрыть меню\nКнопка MENU - то же самое\n\nToggle - включить спидхак\nSlider - настроить скорость\nПресеты - быстрая смена"
+})
+
+-- ═══════════════════════════════════════════════════════════════
+--  УВЕДОМЛЕНИЕ О ЗАПУСКЕ
+-- ═══════════════════════════════════════════════════════════════
+
+task.wait(0.5)
+VoltageHub:Notify({
+    Title = "🚀 Speed Hub v3.0",
+    Text = "Меню успешно загружено!",
+    Type = "success",
+    Duration = 3
+})
+
+print("✅ Speed Hub полностью загружен!")
+print("📌 Нажми RightShift для открытия меню")
+
+-- ═══════════════════════════════════════════════════════════════
+--  ЭКСПОРТ (для доступа из других скриптов)
+-- ═══════════════════════════════════════════════════════════════
+
+getgenv().SpeedHub = {
+    Window = mainWindow,
+    SpeedHack = SpeedHack,
+    Toggle = function() SpeedHack:Toggle() end,
+    SetSpeed = function(s) SpeedHack:SetSpeed(s) end,
+    IsEnabled = function() return SpeedHack.Enabled end,
+}
+
+print("✅ Экспорт завершен! Используйте getgenv().SpeedHub")
+
+-- ═══════════════════════════════════════════════════════════════
+--  КОНЕЦ СКРИПТА
+-- ═══════════════════════════════════════════════════════════════
