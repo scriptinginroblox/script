@@ -1,44 +1,299 @@
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  ЗАГРУЗКА БИБЛИОТЕКИ
+-- ═══════════════════════════════════════════════════════════════════════════════
+
 local VoltageHub = loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptinginroblox/test/refs/heads/main/test"))()
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  ПЕРЕМЕННЫЕ
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local LocalPlayer = game:GetService("Players").LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local SpeedHackEnabled = false
+local BunnyHopEnabled = false
+local CurrentSpeed = 16
+local MaxSpeed = 200
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  ФУНКЦИИ
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local function GetCharacter()
+    local char = LocalPlayer.Character
+    if not char then return nil end
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return nil end
+    return char, humanoid
+end
+
+local function ApplySpeedHack()
+    local char, humanoid = GetCharacter()
+    if not char or not humanoid then return end
+    
+    if SpeedHackEnabled then
+        humanoid.WalkSpeed = CurrentSpeed
+    else
+        humanoid.WalkSpeed = 16
+    end
+end
+
+local function ApplyBunnyHop()
+    if not BunnyHopEnabled then return end
+    
+    local char, humanoid = GetCharacter()
+    if not char or not humanoid then return end
+    
+    local rootPart = char:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return end
+    
+    local moveDirection = humanoid.MoveDirection
+    if moveDirection.Magnitude > 0 and humanoid.FloorMaterial ~= Enum.Material.Air then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        
+        local velocity = rootPart.AssemblyLinearVelocity
+        rootPart.AssemblyLinearVelocity = Vector3.new(
+            moveDirection.X * (humanoid.WalkSpeed + 2),
+            velocity.Y,
+            moveDirection.Z * (humanoid.WalkSpeed + 2)
+        )
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  СОЗДАНИЕ UI
+-- ═══════════════════════════════════════════════════════════════════════════════
+
 local Window = VoltageHub:Window({
-    Title = "My Hub",
-    Subtitle = "Ultimate Script",
+    Title = "Speed Hub",
+    Subtitle = "Speed Hack + Bunny Hop",
     Keybind = Enum.KeyCode.RightShift,
 })
 
-local Main = Window:Tab("Main")
-local Settings = Window:Tab("Settings")
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  ПЛАВАЮЩАЯ КНОПКА ДЛЯ МОБИЛЬНЫХ (ДОБАВЛЕНА)
+-- ═══════════════════════════════════════════════════════════════════════════════
 
-local General = Main:Section({Name = "General"})
-
-General:Toggle({
-    Name = "Auto Farm",
-    Default = true,
-    Callback = function(state)
-        print("Auto Farm:", state)
+local function CreateFloatingButton()
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 60, 0, 60)
+    btn.Position = UDim2.new(0, 20, 1, -90)
+    btn.AnchorPoint = Vector2.new(0, 1)
+    btn.BackgroundColor3 = VoltageHub.Theme.Surface
+    btn.BackgroundTransparency = 0.2
+    btn.BorderSizePixel = 0
+    btn.Text = ""
+    btn.AutoButtonColor = false
+    btn.ZIndex = 100
+    btn.Parent = VoltageHub._gui
+    
+    -- Скругление
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = btn
+    
+    -- Обводка
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = VoltageHub.Theme.Accent
+    stroke.Thickness = 2
+    stroke.Transparency = 0.4
+    stroke.Parent = btn
+    
+    -- Логотип внутри кнопки
+    local logo = VoltageHub:CreateIcon("logo", UDim2.fromOffset(32, 32), VoltageHub.Theme.Accent)
+    logo.Position = UDim2.new(0.5, -16, 0.5, -16)
+    logo.Parent = btn
+    
+    -- Эффект свечения
+    local glow = Instance.new("ImageLabel")
+    glow.Size = UDim2.new(1.8, 0, 1.8, 0)
+    glow.Position = UDim2.new(0.5, 0, 0.5, 0)
+    glow.AnchorPoint = Vector2.new(0.5, 0.5)
+    glow.BackgroundTransparency = 1
+    glow.Image = "rbxassetid://18245826428"
+    glow.ImageColor3 = VoltageHub.Theme.Accent
+    glow.ImageTransparency = 0.7
+    glow.ScaleType = Enum.ScaleType.Slice
+    glow.SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79))
+    glow.ZIndex = -1
+    glow.Parent = btn
+    
+    -- Пульсация кнопки
+    task.spawn(function()
+        local direction = 1
+        while btn.Parent do
+            local scale = 1 + direction * 0.05
+            local tween = game:GetService("TweenService"):Create(btn, 
+                TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+                {Size = UDim2.new(0, 60 * scale, 0, 60 * scale)}
+            )
+            tween:Play()
+            direction = direction * -1
+            task.wait(0.5)
+        end
+    end)
+    
+    -- Наведение (для ПК)
+    btn.MouseEnter:Connect(function()
+        local tween = game:GetService("TweenService"):Create(btn, 
+            TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {BackgroundTransparency = 0.05}
+        )
+        tween:Play()
+        local img = logo:FindFirstChildWhichIsA("ImageLabel")
+        if img then
+            local tween2 = game:GetService("TweenService"):Create(img,
+                TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                {ImageColor3 = Color3.fromRGB(255, 255, 255)}
+            )
+            tween2:Play()
+        end
+    end)
+    
+    btn.MouseLeave:Connect(function()
+        local tween = game:GetService("TweenService"):Create(btn, 
+            TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {BackgroundTransparency = 0.2}
+        )
+        tween:Play()
+        local img = logo:FindFirstChildWhichIsA("ImageLabel")
+        if img then
+            local tween2 = game:GetService("TweenService"):Create(img,
+                TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                {ImageColor3 = VoltageHub.Theme.Accent}
+            )
+            tween2:Play()
+        end
+    end)
+    
+    -- Открытие меню по тапу
+    btn.MouseButton1Click:Connect(function()
+        Window:Toggle()
+    end)
+    
+    -- Скрываем кнопку, когда меню открыто
+    local function updateVisibility()
+        btn.Visible = not Window.IsOpen
     end
-})
-
-General:Slider({
-    Name = "Speed",
-    Min = 0,
-    Max = 100,
-    Default = 50,
-    Suffix = "%",
-    Callback = function(value)
-        print("Speed:", value)
+    
+    updateVisibility()
+    
+    -- Подписываемся на изменение состояния окна
+    local oldToggle = Window.Toggle
+    Window.Toggle = function()
+        oldToggle()
+        updateVisibility()
     end
-})
+    
+    return btn
+end
 
-General:Button({
-    Name = "Execute",
-    Callback = function()
-        VoltageHub:Notify("Success", "Script executed!", 2, "success")
-    end
-})
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  СОЗДАЁМ КНОПКУ
+-- ═══════════════════════════════════════════════════════════════════════════════
 
--- Создаём страницу настроек
-VoltageHub:CreateSettingsPage(Window)
+CreateFloatingButton()
 
--- Открываем окно
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  UI ЭЛЕМЕНТЫ
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Открываем меню сразу
 Window:Open()
+
+-- Вкладка "Main"
+local MainTab = Window:Tab("Main")
+
+-- Секция "Speed Settings"
+local SpeedSection = MainTab:Section({Name = "Speed Settings"})
+
+-- Toggle: Speed Hack
+SpeedSection:Toggle({
+    Name = "Speed Hack",
+    Default = false,
+    Callback = function(state)
+        SpeedHackEnabled = state
+        ApplySpeedHack()
+        
+        if state then
+            VoltageHub:Notify("Speed Hack", "Enabled! Speed: " .. CurrentSpeed, 2, "success")
+        else
+            VoltageHub:Notify("Speed Hack", "Disabled", 2, "info")
+        end
+    end
+})
+
+-- Slider: Speed Value
+local SpeedSlider = SpeedSection:Slider({
+    Name = "Speed Value",
+    Min = 16,
+    Max = 200,
+    Default = 50,
+    Suffix = "",
+    Callback = function(value)
+        CurrentSpeed = math.floor(value)
+        if SpeedHackEnabled then
+            ApplySpeedHack()
+        end
+    end
+})
+
+-- Секция "Movement"
+local MovementSection = MainTab:Section({Name = "Movement"})
+
+-- Toggle: Bunny Hop
+MovementSection:Toggle({
+    Name = "Bunny Hop (Auto Jump)",
+    Default = false,
+    Callback = function(state)
+        BunnyHopEnabled = state
+        if state then
+            VoltageHub:Notify("Bunny Hop", "Enabled!", 2, "success")
+        else
+            VoltageHub:Notify("Bunny Hop", "Disabled", 2, "info")
+        end
+    end
+})
+
+-- Секция "Info"
+local InfoSection = MainTab:Section({Name = "Info"})
+
+InfoSection:Paragraph({
+    Title = "How to use",
+    Text = "1. Enable Speed Hack\n2. Adjust speed with slider\n3. Enable Bunny Hop for auto-jump while running"
+})
+
+InfoSection:Label({
+    Text = "Press RightShift or tap floating button to toggle menu",
+    Color = Color3.fromRGB(150, 150, 180),
+})
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+RunService.Heartbeat:Connect(function()
+    if SpeedHackEnabled then
+        ApplySpeedHack()
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if BunnyHopEnabled then
+        ApplyBunnyHop()
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    ApplySpeedHack()
+end)
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+--  ОТЛАДКА
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+print("✅ Speed Hub loaded!")
+print("📌 Press RightShift or tap floating button to open menu")
