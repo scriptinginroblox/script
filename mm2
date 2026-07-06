@@ -1,12 +1,12 @@
 -- ═══════════════════════════════════════════════════════════════
---  ЗАГРУЗКА UI-БИБЛИОТЕКИ (ВАША ССЫЛКА РАБОТАЕТ!)
+--  ЗАГРУЗКА UI-БИБЛИОТЕКИ
 -- ═══════════════════════════════════════════════════════════════
 
 local VoltageHub = loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptinginroblox/test/refs/heads/main/test"))()
 
 -- Проверка загрузки
 if not VoltageHub then
-    warn("Ошибка загрузки библиотеки!")
+    warn("❌ Ошибка загрузки библиотеки!")
     return
 end
 
@@ -24,7 +24,6 @@ local SpeedHack = {
     Character = nil,
 }
 
--- Получение персонажа
 local function GetCharacter()
     local char = game.Players.LocalPlayer.Character
     if char and char:FindFirstChild("Humanoid") then
@@ -33,17 +32,18 @@ local function GetCharacter()
     return nil
 end
 
--- Включение спидхака
 function SpeedHack:Enable()
     if self.Enabled then return end
     
     local char = GetCharacter()
     if not char then 
-        VoltageHub:Notify({
-            Title = "Ошибка",
-            Text = "Персонаж не найден!",
-            Type = "error"
-        })
+        if VoltageHub.Notify then
+            VoltageHub:Notify({
+                Title = "Ошибка",
+                Text = "Персонаж не найден!",
+                Type = "error"
+            })
+        end
         return 
     end
     
@@ -51,29 +51,29 @@ function SpeedHack:Enable()
     self.Humanoid = char:FindFirstChild("Humanoid")
     
     if not self.Humanoid then
-        VoltageHub:Notify({
-            Title = "Ошибка",
-            Text = "Humanoid не найден!",
-            Type = "error"
-        })
+        if VoltageHub.Notify then
+            VoltageHub:Notify({
+                Title = "Ошибка",
+                Text = "Humanoid не найден!",
+                Type = "error"
+            })
+        end
         return
     end
     
-    -- Сохраняем старую скорость
     self.OldSpeed = self.Humanoid.WalkSpeed
-    
-    -- Включаем
     self.Enabled = true
     self.Humanoid.WalkSpeed = self.Speed
     
-    VoltageHub:Notify({
-        Title = "⚡ Спидхак",
-        Text = "Включен! Скорость: " .. self.Speed,
-        Type = "success"
-    })
+    if VoltageHub.Notify then
+        VoltageHub:Notify({
+            Title = "⚡ Спидхак",
+            Text = "Включен! Скорость: " .. self.Speed,
+            Type = "success"
+        })
+    end
 end
 
--- Выключение спидхака
 function SpeedHack:Disable()
     if not self.Enabled then return end
     
@@ -84,14 +84,15 @@ function SpeedHack:Disable()
     self.Enabled = false
     self.OldSpeed = nil
     
-    VoltageHub:Notify({
-        Title = "⚡ Спидхак",
-        Text = "Выключен!",
-        Type = "info"
-    })
+    if VoltageHub.Notify then
+        VoltageHub:Notify({
+            Title = "⚡ Спидхак",
+            Text = "Выключен!",
+            Type = "info"
+        })
+    end
 end
 
--- Переключение
 function SpeedHack:Toggle()
     if self.Enabled then
         self:Disable()
@@ -100,20 +101,20 @@ function SpeedHack:Toggle()
     end
 end
 
--- Установка скорости
 function SpeedHack:SetSpeed(newSpeed)
     self.Speed = newSpeed
     if self.Enabled and self.Humanoid then
         self.Humanoid.WalkSpeed = self.Speed
-        VoltageHub:Notify({
-            Title = "⚡ Скорость",
-            Text = "Изменена на: " .. self.Speed,
-            Type = "info"
-        })
+        if VoltageHub.Notify then
+            VoltageHub:Notify({
+                Title = "⚡ Скорость",
+                Text = "Изменена на: " .. self.Speed,
+                Type = "info"
+            })
+        end
     end
 end
 
--- Авто-восстановление после респавна
 game.Players.LocalPlayer.CharacterAdded:Connect(function(char)
     task.wait(0.5)
     if SpeedHack.Enabled then
@@ -126,181 +127,314 @@ game.Players.LocalPlayer.CharacterAdded:Connect(function(char)
 end)
 
 -- ═══════════════════════════════════════════════════════════════
---  СОЗДАНИЕ ИНТЕРФЕЙСА
+--  ПРИНУДИТЕЛЬНОЕ СОЗДАНИЕ GUI (ЕСЛИ БИБЛИОТЕКА НЕ РАБОТАЕТ)
 -- ═══════════════════════════════════════════════════════════════
 
--- 1. ГЛАВНОЕ ОКНО
-local mainWindow = VoltageHub:Window({
-    Title = "Speed Hub",
-    Subtitle = "Ultimate Speed Engine v3.0",
-    Logo = "logo",
-    Size = UDim2.fromOffset(520, 420),
-})
-
--- 2. СТРАНИЦА НАСТРОЕК
-VoltageHub:CreateSettingsPage(mainWindow)
-
--- 3. ПЛАВАЮЩАЯ КНОПКА
-VoltageHub:CreateFloatingButton(mainWindow)
-
--- 4. ВОДЯНОЙ ЗНАК
-VoltageHub:CreateWatermark({
-    Text = "Speed Hub v3.0"
-})
-
--- ═══════════════════════════════════════════════════════════════
---  ВКЛАДКА SPEED
--- ═══════════════════════════════════════════════════════════════
-
-local speedTab = mainWindow:Tab("Speed")
-
--- Секция: Настройки
-local settingsSection = speedTab:Section({Name = "Настройки скорости"})
-
--- Toggle
-local speedToggle = speedTab:Toggle({
-    Name = "Спидхак",
-    Default = false,
-    Callback = function(state)
-        if state then
-            SpeedHack:Enable()
-        else
-            SpeedHack:Disable()
+-- Проверяем, есть ли у библиотеки метод Window
+if not VoltageHub.Window then
+    print("⚠️ Библиотека не имеет метода Window, создаем GUI вручную...")
+    
+    -- СОЗДАЕМ GUI ВРУЧНУЮ
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "SpeedHub"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.Parent = game.CoreGui
+    
+    -- Главное окно
+    local main = Instance.new("Frame")
+    main.Size = UDim2.new(0, 400, 0, 350)
+    main.Position = UDim2.new(0.5, -200, 0.5, -175)
+    main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+    main.BackgroundTransparency = 0.05
+    main.ClipsDescendants = true
+    main.Visible = true
+    main.Parent = gui
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = main
+    
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(40, 40, 50)
+    stroke.Thickness = 1
+    stroke.Parent = main
+    
+    -- Заголовок
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, 0, 0, 50)
+    title.BackgroundTransparency = 1
+    title.Text = "⚡ Speed Hub v3.0"
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 22
+    title.Parent = main
+    
+    -- Toggle
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Size = UDim2.new(0.8, 0, 0, 40)
+    toggleBtn.Position = UDim2.new(0.1, 0, 0, 65)
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    toggleBtn.Text = "🔘 Спидхак: ВЫКЛ"
+    toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleBtn.Font = Enum.Font.Gotham
+    toggleBtn.TextSize = 15
+    toggleBtn.Parent = main
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 8)
+    btnCorner.Parent = toggleBtn
+    
+    -- Slider
+    local sliderBg = Instance.new("Frame")
+    sliderBg.Size = UDim2.new(0.8, 0, 0, 8)
+    sliderBg.Position = UDim2.new(0.1, 0, 0, 125)
+    sliderBg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    sliderBg.Parent = main
+    
+    local sliderCorner = Instance.new("UICorner")
+    sliderCorner.CornerRadius = UDim.new(0, 4)
+    sliderCorner.Parent = sliderBg
+    
+    local sliderFill = Instance.new("Frame")
+    sliderFill.Size = UDim2.new(0.5, 0, 1, 0)
+    sliderFill.BackgroundColor3 = Color3.fromRGB(120, 80, 255)
+    sliderFill.Parent = sliderBg
+    
+    local fillCorner = Instance.new("UICorner")
+    fillCorner.CornerRadius = UDim.new(0, 4)
+    fillCorner.Parent = sliderFill
+    
+    -- Label скорости
+    local speedLabel = Instance.new("TextLabel")
+    speedLabel.Size = UDim2.new(0.8, 0, 0, 25)
+    speedLabel.Position = UDim2.new(0.1, 0, 0, 145)
+    speedLabel.BackgroundTransparency = 1
+    speedLabel.Text = "Скорость: 50"
+    speedLabel.TextColor3 = Color3.fromRGB(180, 180, 190)
+    speedLabel.Font = Enum.Font.Gotham
+    speedLabel.TextSize = 13
+    speedLabel.Parent = main
+    
+    -- Пресеты
+    local presetFrame = Instance.new("Frame")
+    presetFrame.Size = UDim2.new(0.8, 0, 0, 40)
+    presetFrame.Position = UDim2.new(0.1, 0, 0, 185)
+    presetFrame.BackgroundTransparency = 1
+    presetFrame.Parent = main
+    
+    local presets = {
+        {name = "16", value = 16},
+        {name = "50", value = 50},
+        {name = "100", value = 100},
+        {name = "500", value = 500},
+    }
+    
+    for i, preset in ipairs(presets) do
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0.22, 0, 1, 0)
+        btn.Position = UDim2.new((i-1) * 0.26, 0, 0, 0)
+        btn.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        btn.Text = preset.name
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.Font = Enum.Font.Gotham
+        btn.TextSize = 13
+        btn.Parent = presetFrame
+        
+        local pCorner = Instance.new("UICorner")
+        pCorner.CornerRadius = UDim.new(0, 6)
+        pCorner.Parent = btn
+        
+        btn.MouseButton1Click:Connect(function()
+            SpeedHack:SetSpeed(preset.value)
+            sliderFill.Size = UDim2.new((preset.value - 16) / 484, 0, 1, 0)
+            speedLabel.Text = "Скорость: " .. preset.value
+            if SpeedHack.Enabled then
+                SpeedHack:SetSpeed(preset.value)
+            end
+        end)
+    end
+    
+    -- Перетаскивание
+    local drag = false
+    local dragStart, startPos
+    
+    main.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            drag = true
+            dragStart = input.Position
+            startPos = main.Position
         end
-    end
-})
-
--- Slider
-local speedSlider = speedTab:Slider({
-    Name = "Скорость",
-    Min = 16,
-    Max = 500,
-    Default = 50,
-    Suffix = " WalkSpeed",
-    Decimals = 0,
-    Callback = function(value)
-        SpeedHack:SetSpeed(value)
-    end
-})
-
--- Кнопка переключения
-speedTab:Button({
-    Name = "🔄 Переключить",
-    Callback = function()
+    end)
+    
+    game.UserInputService.InputChanged:Connect(function(input)
+        if drag and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local delta = input.Position - dragStart
+            main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+    
+    game.UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            drag = false
+        end
+    end)
+    
+    -- Логика toggle
+    toggleBtn.MouseButton1Click:Connect(function()
         SpeedHack:Toggle()
-        speedToggle:Set(SpeedHack.Enabled)
+        toggleBtn.Text = SpeedHack.Enabled and "🔘 Спидхак: ВКЛ" or "🔘 Спидхак: ВЫКЛ"
+        toggleBtn.BackgroundColor3 = SpeedHack.Enabled and Color3.fromRGB(60, 180, 60) or Color3.fromRGB(50, 50, 60)
+        if SpeedHack.Enabled then
+            sliderFill.Size = UDim2.new((SpeedHack.Speed - 16) / 484, 0, 1, 0)
+            speedLabel.Text = "Скорость: " .. SpeedHack.Speed
+        end
+    end)
+    
+    -- Логика слайдера
+    local dragging = false
+    sliderBg.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            local pos = (input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X
+            pos = math.max(0, math.min(1, pos))
+            local speed = math.floor(16 + pos * 484)
+            SpeedHack:SetSpeed(speed)
+            sliderFill.Size = UDim2.new(pos, 0, 1, 0)
+            speedLabel.Text = "Скорость: " .. speed
+        end
+    end)
+    
+    game.UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local pos = (input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X
+            pos = math.max(0, math.min(1, pos))
+            local speed = math.floor(16 + pos * 484)
+            SpeedHack:SetSpeed(speed)
+            sliderFill.Size = UDim2.new(pos, 0, 1, 0)
+            speedLabel.Text = "Скорость: " .. speed
+        end
+    end)
+    
+    game.UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+    
+    -- Кнопка закрытия
+    local closeBtn = Instance.new("TextButton")
+    closeBtn.Size = UDim2.new(0, 30, 0, 30)
+    closeBtn.Position = UDim2.new(1, -35, 0, 5)
+    closeBtn.BackgroundTransparency = 1
+    closeBtn.Text = "✕"
+    closeBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+    closeBtn.Font = Enum.Font.Gotham
+    closeBtn.TextSize = 18
+    closeBtn.Parent = main
+    
+    closeBtn.MouseButton1Click:Connect(function()
+        main.Visible = not main.Visible
+    end)
+    
+    -- Открытие/закрытие по RightShift
+    local isOpen = true
+    game.UserInputService.InputBegan:Connect(function(input)
+        if input.KeyCode == Enum.KeyCode.RightShift then
+            isOpen = not isOpen
+            main.Visible = isOpen
+        end
+    end)
+    
+    print("✅ GUI создан вручную!")
+    
+    -- Уведомление
+    local notif = Instance.new("TextLabel")
+    notif.Size = UDim2.new(0, 300, 0, 40)
+    notif.Position = UDim2.new(0.5, -150, 1, -60)
+    notif.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+    notif.Text = "🚀 Speed Hub загружен! Нажми RightShift"
+    notif.TextColor3 = Color3.fromRGB(200, 200, 210)
+    notif.Font = Enum.Font.Gotham
+    notif.TextSize = 14
+    notif.Parent = gui
+    
+    local nCorner = Instance.new("UICorner")
+    nCorner.CornerRadius = UDim.new(0, 8)
+    nCorner.Parent = notif
+    
+    task.wait(3)
+    notif:Destroy()
+    
+else
+    -- ЕСЛИ БИБЛИОТЕКА РАБОТАЕТ - ИСПОЛЬЗУЕМ ЕЁ
+    print("✅ Библиотека работает, создаем меню через VoltageHub...")
+    
+    -- СОЗДАЕМ МЕНЮ ЧЕРЕЗ БИБЛИОТЕКУ
+    local mainWindow = VoltageHub:Window({
+        Title = "Speed Hub",
+        Subtitle = "Ultimate Speed Engine v3.0",
+        Logo = "logo",
+        Size = UDim2.fromOffset(520, 420),
+    })
+    
+    -- Создаем страницу настроек
+    if VoltageHub.CreateSettingsPage then
+        VoltageHub:CreateSettingsPage(mainWindow)
     end
-})
-
--- Секция: Пресеты
-local presetsSection = speedTab:Section({Name = "Быстрые пресеты"})
-
--- Кнопки пресетов в сетке 2x2
-local presetGrid = Instance.new("Frame")
-presetGrid.Size = UDim2.new(1, 0, 0, 120)
-presetGrid.BackgroundTransparency = 1
-presetGrid.Parent = presetsSection.Content
-
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.new(0, 140, 0, 35)
-gridLayout.CellPadding = UDim2.new(0, 10, 0, 10)
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-gridLayout.Parent = presetGrid
-
--- Создаем кнопки-пресеты
-local presets = {
-    {name = "🐢 Обычная (16)", value = 16},
-    {name = "🏃 Быстрая (50)", value = 50},
-    {name = "🚀 Супер (100)", value = 100},
-    {name = "⚡ Макс (500)", value = 500},
-}
-
-for _, preset in ipairs(presets) do
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 1, 0)
-    btn.BackgroundColor3 = VoltageHub.Theme.Surface
-    btn.BackgroundTransparency = 0.5
-    btn.Text = preset.name
-    btn.TextColor3 = VoltageHub.Theme.Text
-    btn.FontFace = VoltageHub.Font
-    btn.TextSize = 13
-    btn.AutoButtonColor = false
-    btn.Parent = presetGrid
     
-    Utilities:Corner(btn, 8)
+    -- Создаем плавающую кнопку
+    if VoltageHub.CreateFloatingButton then
+        VoltageHub:CreateFloatingButton(mainWindow)
+    end
     
-    btn.MouseEnter:Connect(function()
-        Utilities:Tween(btn, {BackgroundTransparency = 0.2}, 0.15)
-    end)
-    
-    btn.MouseLeave:Connect(function()
-        Utilities:Tween(btn, {BackgroundTransparency = 0.5}, 0.15)
-    end)
-    
-    btn.MouseButton1Click:Connect(function()
-        speedSlider:Set(preset.value)
-        SpeedHack:SetSpeed(preset.value)
-        VoltageHub:Notify({
-            Title = "⚡ Пресет",
-            Text = "Скорость установлена: " .. preset.value,
-            Type = "success"
+    -- Создаем водяной знак
+    if VoltageHub.CreateWatermark then
+        VoltageHub:CreateWatermark({
+            Text = "Speed Hub v3.0"
         })
-    end)
+    end
+    
+    -- Вкладка Speed
+    local speedTab = mainWindow:Tab("Speed")
+    
+    speedTab:Toggle({
+        Name = "Спидхак",
+        Default = false,
+        Callback = function(state)
+            if state then SpeedHack:Enable() else SpeedHack:Disable() end
+        end
+    })
+    
+    speedTab:Slider({
+        Name = "Скорость",
+        Min = 16,
+        Max = 500,
+        Default = 50,
+        Suffix = " WalkSpeed",
+        Callback = function(value)
+            SpeedHack:SetSpeed(value)
+        end
+    })
+    
+    speedTab:Button({
+        Name = "🔄 Переключить",
+        Callback = function()
+            SpeedHack:Toggle()
+        end
+    })
+    
+    -- Уведомление
+    if VoltageHub.Notify then
+        task.wait(0.5)
+        VoltageHub:Notify({
+            Title = "🚀 Speed Hub v3.0",
+            Text = "Меню успешно загружено!",
+            Type = "success",
+            Duration = 3
+        })
+    end
 end
 
--- Секция: Информация
-local infoSection = speedTab:Section({Name = "Информация"})
-
-speedTab:Paragraph({
-    Title = "📖 Как использовать:",
-    Text = "1. Включите Спидхак через Toggle\n2. Настройте скорость ползунком\n3. Используйте пресеты для быстрой смены\n\n⚠️ Внимание! Высокая скорость может вызвать\nпроблемы с сервером или античитом!"
-})
-
--- ═══════════════════════════════════════════════════════════════
---  ВКЛАДКА INFO
--- ═══════════════════════════════════════════════════════════════
-
-local infoTab = mainWindow:Tab("Info")
-
-infoTab:Paragraph({
-    Title = "ℹ️ О программе",
-    Text = "Speed Hub v3.0\n\nРазработан на основе Voltage Hub UI\n\nФункции:\n• Спидхак с регулировкой скорости\n• Быстрые пресеты\n• Красивый интерфейс\n• Уведомления\n• Авто-восстановление после респавна"
-})
-
-infoTab:Paragraph({
-    Title = "⌨️ Управление",
-    Text = "RightShift - открыть/закрыть меню\nКнопка MENU - то же самое\n\nToggle - включить спидхак\nSlider - настроить скорость\nПресеты - быстрая смена"
-})
-
--- ═══════════════════════════════════════════════════════════════
---  УВЕДОМЛЕНИЕ О ЗАПУСКЕ
--- ═══════════════════════════════════════════════════════════════
-
-task.wait(0.5)
-VoltageHub:Notify({
-    Title = "🚀 Speed Hub v3.0",
-    Text = "Меню успешно загружено!",
-    Type = "success",
-    Duration = 3
-})
-
 print("✅ Speed Hub полностью загружен!")
-print("📌 Нажми RightShift для открытия меню")
-
--- ═══════════════════════════════════════════════════════════════
---  ЭКСПОРТ (для доступа из других скриптов)
--- ═══════════════════════════════════════════════════════════════
-
-getgenv().SpeedHub = {
-    Window = mainWindow,
-    SpeedHack = SpeedHack,
-    Toggle = function() SpeedHack:Toggle() end,
-    SetSpeed = function(s) SpeedHack:SetSpeed(s) end,
-    IsEnabled = function() return SpeedHack.Enabled end,
-}
-
-print("✅ Экспорт завершен! Используйте getgenv().SpeedHub")
-
--- ═══════════════════════════════════════════════════════════════
---  КОНЕЦ СКРИПТА
--- ═══════════════════════════════════════════════════════════════
+print("📌 Нажми RightShift для открытия/закрытия меню")
