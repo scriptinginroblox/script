@@ -1,0 +1,44 @@
+local VoltageHub = loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptinginroblox/test/refs/heads/main/test"))()
+
+local Window = VoltageHub:Window({
+    Title = "My Hub",
+    Subtitle = "Ultimate Script",
+    Keybind = Enum.KeyCode.RightShift,
+})
+
+local Main = Window:Tab("Main")
+local Settings = Window:Tab("Settings")
+
+local General = Main:Section({Name = "General"})
+
+General:Toggle({
+    Name = "Auto Farm",
+    Default = true,
+    Callback = function(state)
+        print("Auto Farm:", state)
+    end
+})
+
+General:Slider({
+    Name = "Speed",
+    Min = 0,
+    Max = 100,
+    Default = 50,
+    Suffix = "%",
+    Callback = function(value)
+        print("Speed:", value)
+    end
+})
+
+General:Button({
+    Name = "Execute",
+    Callback = function()
+        VoltageHub:Notify("Success", "Script executed!", 2, "success")
+    end
+})
+
+-- Создаём страницу настроек
+VoltageHub:CreateSettingsPage(Window)
+
+-- Открываем окно
+Window:Open()
